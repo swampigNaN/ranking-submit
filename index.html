@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>スコア入力フォーム</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        body {
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background-color: #f4f7f6;
+            color: #333;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            background-color: #ffffff;
+            padding: 40px;
+            border-radius: 12px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.05);
+            width: 100%;
+            max-width: 450px;
+        }
+        h1 {
+            font-size: 24px;
+            margin-bottom: 24px;
+            text-align: center;
+            color: #2c3e50;
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            font-size: 14px;
+            color: #4a5568;
+        }
+        input[type="text"],
+        input[type="number"] {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.2s;
+        }
+        input:focus {
+            outline: none;
+            border-color: #3182ce;
+        }
+        button {
+            width: 100%;
+            padding: 14px;
+            background-color: #3182ce;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+        button:hover {
+            background-color: #2b6cb0;
+        }
+        .message {
+            margin-top: 16px;
+            padding: 12px;
+            border-radius: 6px;
+            text-align: center;
+            font-size: 14px;
+            display: none;
+        }
+        .success {
+            background-color: #c6f6d5;
+            color: #22543d;
+            display: block;
+        }
+        .error {
+            background-color: #fed7d7;
+            color: #742a2a;
+            display: block;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>スコア登録</h1>
+
+    <div class="form-group">
+        <label for="username">ユーザー名</label>
+        <input type="text" id="username" placeholder="例: TanakaTaro" required>
+    </div>
+
+    <div class="form-group">
+        <label for="score">点数</label>
+        <input type="number" id="score" placeholder="例: 100" min="0" required>
+    </div>
+
+    <button id="submit-btn">スコアを送信する</button>
+    <div id="message-box" class="message"></div>
+</div>
+
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+    import { getDatabase, ref, set } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+
+    // 設定情報を適用しました
+    const firebaseConfig = {
+        apiKey: "AIzaSyA2lcY-0TXBKFN2VajwSuQha8TfBvJeQk8",
+        authDomain: "ranking-73f77.firebaseapp.com",
+        databaseURL: "https://ranking-73f77-default-rtdb.firebaseio.com",
+        projectId: "ranking-73f77",
+        storageBucket: "ranking-73f77.firebasestorage.app",
+        messagingSenderId: "192093284893",
+        appId: "1:192093284893:web:c18f7dbfdec693cce2f4f4",
+        measurementId: "G-9W2L9K2SW3"
+    };
+
+    // Firebaseの初期化
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+
+    const usernameInput = document.getElementById('username');
+    const scoreInput = document.getElementById('score');
+    const submitBtn = document.getElementById('submit-btn');
+    const messageBox = document.getElementById('message-box');
+
+    function showMessage(text, isSuccess) {
+        messageBox.textContent = text;
+        messageBox.className = 'message ' + (isSuccess ? 'success' : 'error');
+    }
+
+    submitBtn.addEventListener('click', () => {
+        const username = usernameInput.value.trim();
+        const score = scoreInput.value;
+
+        if (!username || !score) {
+            showMessage("ユーザー名と点数を両方入力してください。", false);
+            return;
+        }
+
+        // FirebaseのKeyの禁止文字チェック
+        const invalidChars = /[.#$\\[\\]]/;
+        if (invalidChars.test(username)) {
+            showMessage("ユーザー名に「.」「$」「#」「[」「]」の記号は使用できません。", false);
+            return;
+        }
+
+        // データの書き込み
+        set(ref(db, `scores/${username}`), Number(score))
+            .then(() => {
+                showMessage(`${username} さんのスコア (${score}点) を保存しました！`, true);
+                usernameInput.value = '';
+                scoreInput.value = '';
+            })
+            .catch((error) => {
+                console.error("Firebase Error:", error);
+                showMessage("保存に失敗しました: " + error.message, false);
+            });
+    });
+</script>
+
+</body>
+</html>
